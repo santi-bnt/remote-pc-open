@@ -8,12 +8,16 @@ The project separates **command delivery** from **physical execution**: Redis is
 
 ## Current project state
 
+- Release track: **experimental source release**. This is not a finished or physically verified V1. No universal mounting design or supported computer power-state behavior is claimed.
 - Implemented: ESP32 local dashboard, Wi-Fi setup, Wake-on-LAN, SG90-compatible servo calibration/control, Next.js web/API, Google allowlist auth, Upstash Redis command state, MQTT/TLS wake hints, HMAC device authentication, tests, and a telemetry-only Windows agent.
-- Verified in the development project: firmware compile, web test/typecheck/lint/build pipeline and agent build/self-tests. Physical servo and prototype tests are specific to each builder's hardware; this repository does not claim every supported machine/state was validated.
+- Verified in CI for the source release: native firmware tests, ESP32 compile, Redis Lua integration, web typecheck/lint/unit/Playwright/build, Gitleaks, and Windows-agent build/self-tests. These do not validate a provider deployment, installed Windows service, or physical computer/servo behavior.
+- Physical acceptance remains pending: startup-without-motion, servo power and mechanical release, Wake-on-LAN, Windows S0/S4/S5 behavior, mobile-data operation, Wi-Fi/router recovery, ESP32 power-loss recovery, and unauthorized-command rejection must be tested on each installation. Follow [the acceptance protocol](docs/HARDWARE_ACCEPTANCE_TEST.md), log observed results, and do not treat a sent command or servo press as proof Windows started.
 - Experimental/optional: Windows service. Smart App Control or another Application Control policy may block unsigned executables. Do not disable or bypass it. Check [Windows agent notes](windows-agent/README.md) before use.
 - Not included: CAD/STL, validated computer-specific bracket, production service deployment, device credentials, private dashboards/screenshots, or an auto-shutdown feature.
 
 No benchmark is claimed. A preliminary MQTT response near 3 seconds has been reported in a private prototype compared with roughly 180 seconds using earlier polling; it is not a statistical measurement or guarantee.
+
+Provider integration and usage have not been independently verified for this release. Service limits and free-tier availability can change. MQTT is required for timely remote delivery: physical commands expire after 15 seconds, while the HTTPS fallback poll is about five minutes. If MQTT is unavailable, a remote command will usually expire without execution.
 
 ## Architecture
 

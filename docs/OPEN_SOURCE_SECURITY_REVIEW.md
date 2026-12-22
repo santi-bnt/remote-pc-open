@@ -2,6 +2,14 @@
 
 Review date: 2026-12-21. The repository is still private. This report records a source-tree and local-build review; it is not a claim of a penetration test, production deployment review, or completed hardware validation.
 
+## Release follow-up — 2026-12-22
+
+This is a dated follow-up to the historical audit below. The source release commit `e437911688410597f42a9bda8a13748b0465caa8` was pushed to `main`; GitHub Actions run #7 completed successfully with all five jobs passing (firmware, web, real Redis Lua integration, Gitleaks, and Windows agent). The earlier statements below that CI was outstanding, that the tree was unpushed, or that the repository remained private describe the audit moment and have been superseded. This release does not claim physical validation or a production service deployment.
+
+The project remains experimental. Pending physical checks include servo release and power stability, startup without motion, Windows S0/S4/S5 behavior, mobile-data access, Wi-Fi/router and power-loss recovery, and rejection of unauthorized commands. The Windows service remains optional and uninstalled. Provider account settings and actual service usage were not inspected. Timely remote command delivery depends on MQTT because the 15-second command expiry is shorter than the approximately five-minute HTTPS fallback poll interval.
+
+Known software limitations remain: ESP32 NVS encryption is not enabled, and the local admin verifier is a salted single SHA-256 rather than a deliberately slow password KDF. Neither CI nor source review proves physical safety, continuity during an unobserved network interruption, or correctness of a user's external provider configuration.
+
 ## Final release audit addendum — 2026-12-22
 
 - A second firmware review found that local HTTP origin validation compared browser `Origin` against request `Host`, which is client-controlled. The local correction accepts exact `http://` origins matching the ESP32's current STA IP or setup AP IP; arbitrary hosts, ports, malformed and empty origins are rejected. Native regressions passed for these cases and valid STA/AP origins. The setup UI was not run against hardware.
