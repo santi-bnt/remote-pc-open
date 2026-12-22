@@ -27,7 +27,7 @@ sequenceDiagram
 
 The Vercel route is the public API surface. No device web server is exposed outside the home LAN. The ESP32 only makes outbound HTTPS/MQTT-TLS connections. Vercel writes durable command state to Redis before it publishes the MQTT hint. The hint contains no actuator authority: the ESP32 immediately performs a signed HTTPS poll, and Redis atomically decides which command may be claimed.
 
-The MQTT publisher and each device have separate credentials and narrow ACLs. The ESP32 subscribes only to `remote-pc/<deviceId>/wake`; the Vercel user can publish only to that device's wake topic. Use clean sessions and retained messages disabled. HTTPS polling remains a fallback. Expiry, duplicate IDs, replay nonces and a persistent execution marker protect command handling; the working tree also adds a connection-generation check for pending commands, which is not yet validated in remote CI or an end-to-end Redis test.
+The MQTT publisher and each device have separate credentials and narrow ACLs. The ESP32 subscribes only to `remote-pc/<deviceId>/wake`; the Vercel user can publish only to that device's wake topic. Use clean sessions and retained messages disabled. HTTPS polling remains a slower fallback. Commands expire after 15 seconds, are bound to a connection generation, consumed atomically in Redis and checked again by firmware. Local Redis 7.4.2 integration tests execute the production Lua; current-tree remote CI and physical reconnect behavior remain unverified.
 
 The optional Windows agent reports heartbeats over HTTPS with a different HMAC secret. It reads boot ID, uptime and system power status. It does not receive commands. Absence of a heartbeat means unknown/not responding, not a confirmed shutdown.
 
