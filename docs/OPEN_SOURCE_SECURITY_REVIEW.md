@@ -37,7 +37,7 @@ Review date: 2026-12-21. The repository is still private. This report records a 
 - Internship Radar isolated Remote PC profile tests passed (3 tests); no user database was read or changed.
 - Full portfolio Playwright suite passed (24 tests), along with typecheck, lint and Next.js build. `npm audit` on the existing portfolio lockfile reported 7 high and 1 critical advisories; this unrelated lockfile was not changed.
 - PlatformIO native tests were attempted but could not start on this Windows host because `gcc` and `g++` are not installed. CI is configured to run them on Ubuntu; no local pass is claimed.
-- GitHub Actions run `#3` for commit `4f30bea` completed successfully: firmware native tests and ESP32 compile, web typecheck/lint/unit/E2E/build, and Windows agent tests/build passed. GitHub emitted Node.js 20 deprecation warnings for the pinned `actions/*@v4/v5` workflow actions; they did not fail this run.
+- GitHub Actions run `#5` for commit `53aaf6a` completed successfully: firmware native tests and ESP32 compile, web typecheck/lint/unit/E2E/build, and Windows agent tests/build passed. The workflow pins current Node 24-compatible actions to full commit SHAs; this run had no deprecation warning.
 - The Remote PC web dependency audit reported zero npm advisories at review time. Provider-account settings and usage were not inspected.
 
 ## Licensing and release decision
