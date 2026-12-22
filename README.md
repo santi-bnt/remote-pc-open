@@ -1,0 +1,90 @@
+# Remote PC
+
+Remote PC is a self-hostable, personal IoT system for requesting a short press of a computer's physical power button from a phone. A Wi-Fi ESP32 provides local control and a removable servo actuator. An optional web service relays authenticated commands over MQTT/TLS and HTTPS without opening inbound ports on the home router.
+
+The project separates **command delivery** from **physical execution**: Redis is the command-state authority, MQTT is only a short-lived wake hint, and the ESP32 claims work using authenticated HTTPS before any actuator action. A separate experimental Windows agent reports system state; it cannot execute remote commands.
+
+> Safety: this software can physically press a computer button. Keep the servo disconnected or mechanically unloaded during setup. Do not install a linkage until it releases safely on power loss and cannot block ventilation or damage the computer.
+
+## Current project state
+
+- Implemented: ESP32 local dashboard, Wi-Fi setup, Wake-on-LAN, SG90-compatible servo calibration/control, Next.js web/API, Google allowlist auth, Upstash Redis command state, MQTT/TLS wake hints, HMAC device authentication, tests, and a telemetry-only Windows agent.
+- Verified in the development project: firmware compile, web test/typecheck/lint/build pipeline and agent build/self-tests. Physical servo and prototype tests are specific to each builder's hardware; this repository does not claim every supported machine/state was validated.
+- Experimental/optional: Windows service. Smart App Control or another Application Control policy may block unsigned executables. Do not disable or bypass it. Check [Windows agent notes](windows-agent/README.md) before use.
+- Not included: CAD/STL, validated computer-specific bracket, production service deployment, device credentials, private dashboards/screenshots, or an auto-shutdown feature.
+
+No benchmark is claimed. A preliminary MQTT response near 3 seconds has been reported in a private prototype compared with roughly 180 seconds using earlier polling; it is not a statistical measurement or guarantee.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  phone[Phone / PWA] -->|HTTPS + user session + CSRF| app[Vercel Next.js API]
+  app -->|atomic queue, state, limits| redis[(Upstash Redis)]
+  app -->|unretained MQTT/TLS wake hint| broker[Private EMQX deployment]
+  broker -->|hint only| esp[ESP32]
+  esp -->|outbound HTTPS + HMAC poll/ack| app
+  esp -->|GPIO13 PWM only after explicit command| servo[Servo]
+  win[Optional Windows heartbeat agent] -->|outbound HTTPS + separate HMAC| app
+```
+
+See [architecture](docs/ARCHITECTURE.md), [protocol](docs/PROTOCOL.md), [installation](docs/INSTALL.md), and [security](docs/SECURITY_SETUP.md).
+
+## Quick start
+
+1. Review the hardware warning and wiring in [hardware/README.md](hardware/README.md). Use a regulated servo supply with common ground; do not start with a computer attached.
+2. Create your own Vercel, Upstash Redis, Google OAuth and EMQX accounts if you choose the remote dashboard. Current published free quotas and limits are listed in [service setup](docs/DEPLOYMENT.md); free tiers can change and may stop at a quota.
+3. Deploy the web app from this repository to your own Vercel project. Configure your own environment using [`web/.env.example`](web/.env.example), configure your Google OAuth callback for your deployment, and keep all real values in the provider's secret manager.
+4. Create your own Redis database and EMQX Serverless deployment. Leave billing at `$0` if that is your requirement. Create separate credentials and minimal ACLs for the web publisher and each ESP32; use TLS port 8883.
+5. Before building firmware, change the default `REMOTE_PC_API_HOST` build flag in `platformio.ini` to the exact hostname of your own HTTPS deployment. Do not widen this allowlist; TLS/HMAC protect different risks.
+6. Compile and test with the commands in [firmware setup](docs/FIRMWARE.md). Provision Wi-Fi and device secrets only through the local setup flow. Do not commit NVS dumps or local configuration.
+7. Validate servo motion without a linkage. Test computer states only after mechanical release, power stability, button geometry and independent ESP32 power have been confirmed.
+
+Follow [the full installation guide](docs/INSTALL.md) for exact setup. Do not copy values or configuration from another user's deployment.
+
+## Monorepo
+
+```text
+firmware/          ESP32 PlatformIO Arduino C++ firmware and tests
+web/               Next.js, Auth.js, API, dashboard, PWA and Playwright
+windows-agent/     Optional Windows heartbeat-only service
+hardware/          Reference wiring, BOM and mechanical safety notes
+scripts/           Secret generation, usage estimator and CA bundle tools
+docs/              Architecture, protocol, installation and security guides
+.github/workflows/ CI for firmware, web and Windows agent checks
+```
+
+## Development checks
+
+```powershell
+python -m platformio test -e native
+python -m platformio run -e esp32dev
+
+Set-Location web
+npm ci
+npm run typecheck
+npm run lint
+npm test
+npm run test:e2e
+npm run build
+Set-Location ..
+
+# Optional Windows agent build/self-test; these commands do not install a service.
+dotnet build windows-agent/RemotePcWindowsAgent.csproj -c Release
+dotnet run --project windows-agent/RemotePcWindowsAgent.csproj -c Release --no-build -- --self-test
+powershell -NoProfile -File windows-agent/test-provision-secret.ps1
+powershell -NoProfile -File windows-agent/test-install-acl.ps1
+```
+
+## Project boundaries
+
+- There is no public broker, port forwarding, UPnP, arbitrary Windows command execution, forced shutdown or offline replay of physical actions.
+- No key, token, email, private host, IP/MAC, hardware serial or NVS contents are supplied. Use placeholders and configure your own installation.
+- Absence of a Windows heartbeat is `Unknown`/not responding, not a confirmed shutdown.
+- A successful MQTT publish means only that a wake hint was sent. It does not prove that the computer started.
+- The servo has no validated universal bracket. Mechanical fit, release and safe stroke must be assessed for each computer.
+- Service quotas, pricing and provider policies can change. Free does not mean unlimited, guaranteed or suitable for every deployment.
+
+## License
+
+Original Remote PC code and documentation are MIT licensed. Third-party components and the embedded CA trust bundle keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

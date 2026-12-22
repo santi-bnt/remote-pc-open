@@ -1,0 +1,41 @@
+# PlatformIO
+.pio/
+.clangd/
+
+# Local secrets and generated device configuration
+.env
+.env.*
+!.env.example
+secrets.ini
+credentials.h
+local_config.h
+*.secret
+*.secrets
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+*.dump
+*.core
+
+# Web build output
+web/node_modules/
+web/.next/
+web/.vercel/
+web/playwright-report/
+web/test-results/
+web/*.tsbuildinfo
+
+# Windows agent build output and local config
+windows-agent/bin/
+windows-agent/obj/
+windows-agent/publish/
+agent.json
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
