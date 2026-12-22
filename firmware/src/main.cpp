@@ -41,6 +41,7 @@ uint8_t historyCount = 0;
 uint32_t lastReconnect = 0, authBlockedUntil = 0;
 uint8_t failedLogins = 0;
 bool connectionWasUp = false;
+uint32_t observedMqttDisconnectCount = 0;
 bool configurationReady = false, setupAccessEnabled = false;
 bool serverStarted = false;
 uint32_t setupExpiresAt = 0, setupButtonPressedAt = 0;
@@ -176,7 +177,9 @@ void jsonError(int status, const char* message) {
 }
 bool originIsLocal() {
   const String origin = server.header("Origin");
-  return origin.length() > 7 && origin == (String("http://") + server.hostHeader());
+  return remote_pc::isAllowedLocalOrigin(
+      std::string(origin.c_str(), origin.length()),
+      WiFi.localIP().toString().c_str(), WiFi.softAPIP().toString().c_str());
 }
 String cookieValue() {
   const String cookie = server.header("Cookie");
@@ -517,6 +520,7 @@ void loop() {
   } else if (!connected && connectionWasUp) {
     Serial.println("Wi-Fi desconectado; reintentando conexión automáticamente.");
   }
+  if (!connected && connectionWasUp) remoteApi.connectionInterrupted();
   connectionWasUp = connected;
   if (configured() && WiFi.status() != WL_CONNECTED && uint32_t(millis() - lastReconnect) >= 15000) {
     lastReconnect = millis(); WiFi.disconnect(); WiFi.begin(prefs.getString("ssid").c_str(), prefs.getString("wifi").c_str());
@@ -524,6 +528,10 @@ void loop() {
   mqttWakeClient.loop(connected, [](const String& commandId, uint64_t publishedAt, uint64_t receivedAt) {
     remoteApi.requestImmediatePoll(commandId, publishedAt, receivedAt);
   });
+  if (mqttWakeClient.disconnectCount() != observedMqttDisconnectCount) {
+    observedMqttDisconnectCount = mqttWakeClient.disconnectCount();
+    remoteApi.connectionInterrupted();
+  }
   remoteApi.setMqttStatus(mqttWakeClient.connected(), mqttWakeClient.reconnectDelayMs());
   remoteApi.loop(connected, servoStage != ServoStage::Idle, String(static_cast<int>(esp_reset_reason())));
   esp_task_wdt_reset(); delay(2);

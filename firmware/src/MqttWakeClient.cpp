@@ -85,6 +85,7 @@ void MqttWakeClient::handleEvent(esp_mqtt_event_handle_t event) {
       break;
     case MQTT_EVENT_DISCONNECTED:
       connected_ = false;
+      ++disconnectCount_;
       if (reconnectFailures_ < 8) ++reconnectFailures_;
       reconnectDelayMs_ = min<uint32_t>(300000, 1000UL << reconnectFailures_);
       nextReconnectAt_ = millis() + random(reconnectDelayMs_ * 3 / 4, reconnectDelayMs_ + 1);

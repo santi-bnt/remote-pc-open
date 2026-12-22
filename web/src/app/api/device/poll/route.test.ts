@@ -26,7 +26,7 @@ describe("POST /api/device/poll with Upstash EVAL results", () => {
     const request = new NextRequest("https://remote-pc.example.invalid/api/device/poll", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ firmware: "0.2.0", uptimeSeconds: 10, rssi: -50, ip: "192.0.2.3", resetReason: "1" }),
+      body: JSON.stringify({ firmware: "0.3.1", connectionId: "0123456789abcdef0123456789abcdef", uptimeSeconds: 10, rssi: -50, ip: "192.0.2.3", resetReason: "1" }),
     });
     const response = await POST(request);
 

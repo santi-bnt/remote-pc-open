@@ -53,6 +53,29 @@ jobs:
           AUTH_GOOGLE_SECRET: ci-placeholder
           ALLOWED_EMAIL: ci@example.invalid
 
+  redis-lua-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - name: Install isolated Redis server and CLI
+        run: sudo apt-get update && sudo apt-get install --yes redis-server redis-tools
+      - name: Exercise production Lua scripts against temporary Redis
+        run: python3 scripts/test-redis-lua.py
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          fetch-depth: 0
+      - name: Download pinned Gitleaks release
+        run: |
+          curl -fsSLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks_8.30.1_linux_x64.tar.gz' | sha256sum --check
+          tar -xzf gitleaks_8.30.1_linux_x64.tar.gz gitleaks
+      - name: Scan repository and Git history
+        run: ./gitleaks detect --source . --config .gitleaks.toml --no-banner --redact
+
   windows-agent:
     runs-on: windows-latest
     steps:

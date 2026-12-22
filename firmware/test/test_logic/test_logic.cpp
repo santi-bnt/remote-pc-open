@@ -91,6 +91,20 @@ void test_setup_window_requires_physical_authorization_and_expires() {
   TEST_ASSERT_FALSE(remote_pc::setupWindowOpen(true, true, 100, 1000));
 }
 
+void test_local_origin_matches_only_the_current_sta_or_setup_ap_ip() {
+  TEST_ASSERT_TRUE(remote_pc::isAllowedLocalOrigin("http://192.0.2.20", "192.0.2.20", "0.0.0.0"));
+  TEST_ASSERT_TRUE(remote_pc::isAllowedLocalOrigin("http://192.168.4.1", "0.0.0.0", "192.168.4.1"));
+  TEST_ASSERT_FALSE(remote_pc::isAllowedLocalOrigin("http://attacker.example", "192.0.2.20", "192.168.4.1"));
+  TEST_ASSERT_FALSE(remote_pc::isAllowedLocalOrigin("http://192.0.2.20.attacker.example", "192.0.2.20", "192.168.4.1"));
+  TEST_ASSERT_FALSE(remote_pc::isAllowedLocalOrigin("http://192.0.2.20:8080", "192.0.2.20", "192.168.4.1"));
+  TEST_ASSERT_FALSE(remote_pc::isAllowedLocalOrigin("http://192.0.2.20:80", "192.0.2.20", "192.168.4.1"));
+  TEST_ASSERT_FALSE(remote_pc::isAllowedLocalOrigin("not-an-origin", "192.0.2.20", "192.168.4.1"));
+  TEST_ASSERT_FALSE(remote_pc::isAllowedLocalOrigin("https://192.0.2.20", "192.0.2.20", "192.168.4.1"));
+  TEST_ASSERT_FALSE(remote_pc::isAllowedLocalOrigin("http://192.0.2.20/", "192.0.2.20", "192.168.4.1"));
+  TEST_ASSERT_FALSE(remote_pc::isAllowedLocalOrigin("", "192.0.2.20", "192.168.4.1"));
+  TEST_ASSERT_FALSE(remote_pc::isAllowedLocalOrigin("http://0.0.0.0", "0.0.0.0", "0.0.0.0"));
+}
+
 void test_setup_input_preserves_url_form_special_characters_and_validates_lengths() {
   const std::string ssid = "Home+Lab&1=%";
   const std::string wifi = "W!fi+pass&code=%42";
@@ -217,6 +231,7 @@ int main(int, char**) {
   RUN_TEST(test_wake_request_requires_post_auth_csrf_and_cooldown);
   RUN_TEST(test_first_visit_shows_setup_without_requiring_an_existing_login);
   RUN_TEST(test_setup_window_requires_physical_authorization_and_expires);
+  RUN_TEST(test_local_origin_matches_only_the_current_sta_or_setup_ap_ip);
   RUN_TEST(test_setup_input_preserves_url_form_special_characters_and_validates_lengths);
   RUN_TEST(test_setup_nvs_transaction_survives_restart_and_stores_salt_hash);
   RUN_TEST(test_incomplete_nvs_write_never_marks_configuration_ready);

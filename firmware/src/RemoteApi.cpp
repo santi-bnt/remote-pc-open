@@ -43,6 +43,7 @@ void RemoteApi::begin() {
   baseUrl_ = readIfPresent("apiBase");
   deviceId_ = readIfPresent("deviceId");
   secret_ = readIfPresent("devSecret");
+  connectionId_ = randomHex(16);
   if (baseUrl_.endsWith("/")) baseUrl_.remove(baseUrl_.length() - 1);
   if (readIfPresent("cmdState") == "Executing") pendingRecoveryId_ = readIfPresent("cmdId");
   configTime(0, 0, "pool.ntp.org", "time.nist.gov");
@@ -56,6 +57,7 @@ void RemoteApi::requestImmediatePoll(const String& commandId, uint64_t published
   forcePoll_ = true;
 }
 void RemoteApi::setMqttStatus(bool connected, uint32_t reconnectDelayMs) { mqttConnected_ = connected; mqttReconnectDelayMs_ = reconnectDelayMs; }
+void RemoteApi::connectionInterrupted() { connectionId_ = randomHex(16); }
 uint32_t RemoteApi::retryDelayMs() const { return intervalMs_; }
 
 bool RemoteApi::request(const String& path, const String& body, String& response, int& status) {
@@ -125,6 +127,7 @@ void RemoteApi::loop(bool wifiConnected, bool busy, const String& resetReason) {
   forcePoll_ = false;
   JsonDocument heartbeat;
   heartbeat["firmware"] = "0.3.0";
+  heartbeat["connectionId"] = connectionId_;
   heartbeat["uptimeSeconds"] = millis() / 1000;
   heartbeat["rssi"] = WiFi.RSSI();
   heartbeat["ip"] = WiFi.localIP().toString();
@@ -144,6 +147,7 @@ void RemoteApi::loop(bool wifiConnected, bool busy, const String& resetReason) {
   String response; int status = 0;
   const bool ok = request("/api/device/poll", body, response, status);
   if (!ok) {
+    connectionInterrupted();
     if (forced) nextAttemptAt_ = millis() + 5000;
     if (failures_ < 6) ++failures_;
     intervalMs_ = min<uint32_t>(kMaxBackoffMs, 60000UL << failures_);

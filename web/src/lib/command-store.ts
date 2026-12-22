@@ -4,6 +4,7 @@ import { parseRedisJson } from "@/lib/redis-response";
 import type { CommandAction, RemoteCommand, WindowsHeartbeat } from "@/lib/schemas";
 
 const commandTtl = 7 * 24 * 60 * 60;
+export const commandFreshnessMs = 15_000;
 export const enqueueCommandScript = `
 local previous = redis.call('GET', KEYS[1])
 if previous then
@@ -19,6 +20,11 @@ local count = redis.call('INCR', KEYS[2])
 if count == 1 then redis.call('EXPIRE', KEYS[2], 60) end
 if count > 5 then return cjson.encode({ok=false, reason='rate_limited'}) end
 local command = cjson.decode(ARGV[1])
+local deviceHeartbeatRaw = redis.call('GET', KEYS[8])
+if deviceHeartbeatRaw then
+  local deviceHeartbeat = cjson.decode(deviceHeartbeatRaw)
+  command.connectionId = deviceHeartbeat.connectionId
+else command.connectionId = cjson.null end
 if command.action == 'power_press' then
   local windowsRaw = redis.call('GET', KEYS[6])
   if windowsRaw then
@@ -29,7 +35,7 @@ if command.action == 'power_press' then
     command.baselineBootId = windows.bootId
   else command.baselineBootId = cjson.null end
   -- A fresh idempotency key must not bypass the physical-actuation cooldown.
-  -- Ten minutes covers the six-minute command TTL plus the 180-second boot wait.
+  -- Ten-minute cooldown exceeds the 15-second command freshness window and boot-confirmation wait.
   if redis.call('SET', KEYS[7], command.id, 'EX', 600, 'NX') == false then
     return cjson.encode({ok=false, reason='power_press_active'})
   end
@@ -63,7 +69,7 @@ export async function createCommand(email: string, deviceId: string, action: Com
   const now = Date.now();
   const command: RemoteCommand = {
     id: randomUUID(), deviceId, action, createdAt: now,
-    expiresAt: now + 360_000, status: "Pending", updatedAt: now,
+    expiresAt: now + commandFreshnessMs, status: "Pending", updatedAt: now,
     ...(action === "power_press" ? { durationMs } : {}),
   };
   const owner = createHash("sha256").update(email).digest("hex").slice(0, 24);
@@ -75,6 +81,7 @@ export async function createCommand(email: string, deviceId: string, action: Com
     "rpc:events",
     "rpc:windows:heartbeat",
     "rpc:power:press-cooldown",
+    "rpc:device:heartbeat",
   ], [JSON.stringify(command), commandTtl, now]);
   const parsed = parseRedisJson<{ ok: boolean; reason?: string; command?: RemoteCommand; duplicate?: boolean }>(result);
   if (!parsed.ok) return { ok: false as const, reason: parsed.reason };
@@ -274,6 +281,15 @@ for i=1,20 do
       command.status = 'Failed'
       command.updatedAt = now
       command.message = 'Comando dirigido a un dispositivo distinto.'
+      redis.call('SET', key, cjson.encode(command), 'EX', 604800)
+      redis.call('ZREM', KEYS[3], id)
+      redis.call('LPUSH', KEYS[4], cjson.encode(command))
+      redis.call('LTRIM', KEYS[4], 0, 199)
+      redis.call('EXPIRE', KEYS[4], 604800)
+    elseif not command.connectionId or command.connectionId ~= heartbeat.connectionId then
+      command.status = 'Expired'
+      command.updatedAt = now
+      command.message = 'La conexion del dispositivo cambio desde que se creo el comando; no se ejecutara.'
       redis.call('SET', key, cjson.encode(command), 'EX', 604800)
       redis.call('ZREM', KEYS[3], id)
       redis.call('LPUSH', KEYS[4], cjson.encode(command))

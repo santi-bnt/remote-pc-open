@@ -28,4 +28,4 @@ Calibrate with no linkage or computer attached. Verify the press target, rest cl
 
 ## Wi-Fi and API recovery
 
-The ESP32 reconnects with bounded backoff and jitter. A lost broker connection falls back to HTTPS polling; a lost Internet connection must not cause queued stale action after reconnection. NTP is needed for certificate and HMAC timestamp validation. On TLS or authentication error, fail closed and do not actuate.
+The ESP32 reconnects with bounded backoff and jitter. A lost broker connection falls back to HTTPS polling, but remote commands expire 15 seconds after creation; a missed command requires a new user request. Redis Lua integration is exercised by `python scripts/test-redis-lua.py` against a disposable local Redis instance. NTP is needed for certificate and HMAC timestamp validation. On TLS or authentication error, fail closed and do not actuate.

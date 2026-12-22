@@ -29,6 +29,15 @@ bool setupWindowOpen(bool configurationReady, bool physicallyAuthorized,
          static_cast<int32_t>(expiresAt - now) > 0;
 }
 
+bool isAllowedLocalOrigin(const std::string& origin, const std::string& stationIp,
+                          const std::string& accessPointIp) {
+  if (origin.empty()) return false;
+  const auto matchesIp = [&origin](const std::string& ip) {
+    return !ip.empty() && ip != "0.0.0.0" && origin == "http://" + ip;
+  };
+  return matchesIp(stationIp) || matchesIp(accessPointIp);
+}
+
 bool validTargetIPv4(const std::string& value) {
   uint16_t octets[4]{};
   size_t octet = 0, digits = 0;

@@ -59,6 +59,7 @@ docs/              Architecture, protocol, installation and security guides
 ```powershell
 python -m platformio test -e native
 python -m platformio run -e esp32dev
+python scripts/test-redis-lua.py # requires redis-server and redis-cli; starts disposable local Redis
 
 Set-Location web
 npm ci
@@ -78,11 +79,12 @@ powershell -NoProfile -File windows-agent/test-install-acl.ps1
 
 ## Project boundaries
 
-- There is no public broker, port forwarding, UPnP, arbitrary Windows command execution, forced shutdown or offline replay of physical actions.
+- There is no public broker, port forwarding, UPnP, arbitrary Windows command execution or forced shutdown. A physical command expires 15 seconds after creation and is bound to the current ESP32 connection generation. Redis consumes it atomically; the firmware checks its expiry again before actuation. If MQTT delivery or HTTPS poll misses the short window, it expires and must be requested again manually. This bounds stale delivery but cannot prove continuous connectivity between observations.
 - No key, token, email, private host, IP/MAC, hardware serial or NVS contents are supplied. Use placeholders and configure your own installation.
 - Absence of a Windows heartbeat is `Unknown`/not responding, not a confirmed shutdown.
 - When Windows state is unknown, the physical-press confirmation warns that the computer may already be on. Redis atomically allows at most one physical press request every ten minutes, including attempts with a new idempotency key.
 - A successful MQTT publish means only that a wake hint was sent. It does not prove that the computer started.
+- The normal HTTPS fallback is about five minutes, much longer than the 15-second command freshness window. If MQTT is unavailable, a remote command will usually expire before the next scheduled poll; this is a safety/cost tradeoff and MQTT is required for timely remote actuation.
 - The servo has no validated universal bracket. Mechanical fit, release and safe stroke must be assessed for each computer.
 - Service quotas, pricing and provider policies can change. Free does not mean unlimited, guaranteed or suitable for every deployment.
 

@@ -41,4 +41,4 @@ Set `REMOTE_PC_API_HOST` in `platformio.ini` to your deployment hostname. Build,
 
 ## Recovery
 
-If cloud, broker or internet is unavailable, use the local dashboard when on the home Wi-Fi. The device uses HTTPS polling as a fallback to MQTT. Commands expire, are not replayed after reconnection and are not retried when execution is uncertain. Preserve the device's existing NVS and credentials when troubleshooting; use the local provisioning form to change only known fields.
+If cloud, broker or internet is unavailable, use the local dashboard when on the home Wi-Fi. HTTPS polling remains a fallback to MQTT, but each remote command expires 15 seconds after creation. If that window is missed, the command is not acted on and the operator must submit a new request. Redis atomically consumes each command once; device generation checks and a final firmware expiry check reduce stale delivery. No network protocol can prove an unobserved continuous connection between polls. Preserve the device's existing NVS and credentials when troubleshooting; use the local provisioning form to change only known fields.

@@ -14,7 +14,7 @@
 - Set an exact ESP32 API hostname build allowlist. Reject endpoint overrides to other hosts.
 - Keep the ESP32 listener local only. Do not forward ports or enable UPnP.
 - EMQX users must use separate credentials and least-privilege ACLs. Vercel publishes and ESP32 subscribes only to the device's wake topic.
-- No physical command should run from MQTT directly or after command expiry/reconnect. Keep Redis as the source of truth.
+- MQTT never directly authorizes physical execution; Redis remains the command source of truth. Commands expire after 15 seconds, are generation-bound and atomically claimed in Lua, and firmware checks expiry before actuation. Local integration tests execute production Lua against disposable Redis, including restart and race cases. This does not prove continuity during an unobserved interruption; do not send physical commands while connectivity is unstable. Remote CI still needs to run on the current unpushed tree.
 
 ## Actuator
 

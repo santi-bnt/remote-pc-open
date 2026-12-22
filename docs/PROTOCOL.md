@@ -37,7 +37,7 @@ Redis also applies an atomic ten-minute cooldown to physical-press command creat
 - Payload: `{ "commandId", "commandCreatedAt", "publishedAt", "expiresAt" }` in Unix milliseconds.
 - Client ID: per-device; use a unique publisher ID per Vercel publish.
 
-The ESP32 checks topic, expiry, timestamp, retained flag and message size. It never moves the servo based on the payload. A valid hint only accelerates an authenticated HTTPS poll. On connection/reconnection the ESP32 polls HTTPS, but does not execute historical MQTT messages. HTTP polling with jitter remains enabled as a fallback.
+The ESP32 checks topic, expiry, timestamp, retained flag and message size. It never moves the servo based on the payload. A valid hint only accelerates an authenticated HTTPS poll. On connection/reconnection the ESP32 polls HTTPS, but does not execute historical MQTT payloads. A physical command expires 15 seconds after creation, is bound to the latest Redis device connection generation, is claimed atomically, and is checked again by firmware just before action. The local Redis integration test executes the production enqueue, cancel, poll, acknowledgement and Windows-heartbeat Lua against isolated Redis and covers expiry, duplicate keys, state transitions, concurrency, replay, generation change, persistence across restart and Redis communication failure. A break and recovery that the device cannot observe within the short freshness window cannot be ruled out; commands should not be sent during unstable connectivity. Jittered HTTPS polling remains a slower fallback and may find the command already expired.
 
 ## ACL template
 

@@ -9,14 +9,14 @@ describe("command validation", () => {
   });
 
   it("rejects malformed heartbeat metrics and unexpected fields", () => {
-    const valid = { firmware: "0.2.0", uptimeSeconds: 120, rssi: -55, ip: "192.0.2.10", resetReason: "POWERON" };
+    const valid = { firmware: "0.3.1", connectionId: "0123456789abcdef0123456789abcdef", uptimeSeconds: 120, rssi: -55, ip: "192.0.2.10", resetReason: "POWERON" };
     expect(deviceHeartbeatSchema.safeParse(valid).success).toBe(true);
     expect(deviceHeartbeatSchema.safeParse({ ...valid, rssi: 30 }).success).toBe(false);
     expect(deviceHeartbeatSchema.safeParse({ ...valid, secret: "do-not-accept" }).success).toBe(false);
   });
 
   it("accepts only bounded MQTT wake telemetry from signed ESP32 polls", () => {
-    const base = { firmware: "0.3.0", uptimeSeconds: 12, rssi: -50, ip: "192.168.1.10", resetReason: "1", mqtt: { connected: true } };
+    const base = { firmware: "0.3.1", connectionId: "0123456789abcdef0123456789abcdef", uptimeSeconds: 12, rssi: -50, ip: "192.168.1.10", resetReason: "1", mqtt: { connected: true } };
     expect(deviceHeartbeatSchema.safeParse(base).success).toBe(true);
     expect(deviceHeartbeatSchema.safeParse({ ...base, mqtt: { connected: true, wakeCommandId: "123e4567-e89b-42d3-a456-426614174000", wakePublishedAt: 1000, wakeReceivedAt: 1100 } }).success).toBe(true);
     expect(deviceHeartbeatSchema.safeParse({ ...base, mqtt: { connected: true, wakeCommandId: "bad", wakePublishedAt: 1000, wakeReceivedAt: 1100 } }).success).toBe(false);

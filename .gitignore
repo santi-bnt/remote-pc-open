@@ -1,6 +1,8 @@
 # PlatformIO
 .pio/
 .clangd/
+__pycache__/
+*.py[cod]
 
 # Local secrets and generated device configuration
 .env

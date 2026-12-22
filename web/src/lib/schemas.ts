@@ -20,6 +20,7 @@ export const windowsHeartbeatSchema = z.object({
 export const deviceIdSchema = z.string().regex(/^[a-zA-Z0-9_-]{8,48}$/);
 export const deviceHeartbeatSchema = z.object({
   firmware: z.string().max(32),
+  connectionId: z.string().regex(/^[a-f0-9]{32}$/i),
   uptimeSeconds: z.number().int().nonnegative().max(31_536_000),
   rssi: z.number().int().min(-120).max(0),
   ip: z.string().max(45),
@@ -50,6 +51,7 @@ export type RemoteCommand = {
   status: CommandStatus;
   receivedAt?: number;
   updatedAt: number;
+  connectionId?: string | null;
   message?: string;
   durationMs?: number;
   baselineBootId?: string | null;

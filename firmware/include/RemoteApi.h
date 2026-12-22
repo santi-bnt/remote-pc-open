@@ -19,6 +19,7 @@ class RemoteApi {
   void begin();
   void requestImmediatePoll(const String& commandId = "", uint64_t publishedAt = 0, uint64_t receivedAt = 0);
   void setMqttStatus(bool connected, uint32_t reconnectDelayMs);
+  void connectionInterrupted();
   void loop(bool wifiConnected, bool busy, const String& resetReason);
   bool enabled() const;
   bool acknowledge(const String& id, const char* state, const char* message);
@@ -34,7 +35,7 @@ class RemoteApi {
   bool postAck(const String& id, const char* state, const char* message);
   Preferences& prefs_;
   CommandHandler commandHandler_;
-  String baseUrl_, deviceId_, secret_;
+  String baseUrl_, deviceId_, secret_, connectionId_;
   String pendingRecoveryId_;
   uint32_t nextAttemptAt_ = 0;
   uint32_t intervalMs_ = 60000;

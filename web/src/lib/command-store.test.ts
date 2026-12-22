@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const { evalMock, getMock } = vi.hoisted(() => ({ evalMock: vi.fn(), getMock: vi.fn() }));
 vi.mock("@/lib/redis", () => ({ redis: () => ({ eval: evalMock, get: getMock }) }));
 
-import { ackScript, buildTaskHistory, createCommand, enqueueCommandScript, isDeviceOnline, pollScript, windowsHeartbeatScript } from "@/lib/command-store";
+import { ackScript, buildTaskHistory, commandFreshnessMs, createCommand, enqueueCommandScript, isDeviceOnline, pollScript, windowsHeartbeatScript } from "@/lib/command-store";
 
 describe("command enqueue", () => {
   beforeEach(() => evalMock.mockReset());
@@ -15,15 +15,19 @@ describe("command enqueue", () => {
 
     expect(result.ok).toBe(true);
     const [script, keys, args] = evalMock.mock.calls[0] as [string, string[], string[]];
-    expect(keys).toHaveLength(7);
+    expect(keys).toHaveLength(8);
     expect(args).toHaveLength(3);
     expect(JSON.parse(args[0])).toMatchObject({ deviceId: "remote-pc-device", action: "power_press", status: "Pending" });
     expect(script).toContain("pcall(cjson.decode, previous)");
+    expect(script).toContain("command.connectionId = deviceHeartbeat.connectionId");
     expect(script).toContain("SET', KEYS[1], encoded");
     expect(script).not.toContain("ARGV[3] .. previous");
     expect(enqueueCommandScript).toBe(script);
     expect(keys[5]).toBe("rpc:windows:heartbeat");
     expect(keys[6]).toBe("rpc:power:press-cooldown");
+    expect(keys[7]).toBe("rpc:device:heartbeat");
+    expect(JSON.parse(args[0]).expiresAt - JSON.parse(args[0]).createdAt).toBe(commandFreshnessMs);
+    expect(commandFreshnessMs).toBe(15_000);
   });
 
   it("returns a safe uncertain result for idempotency records from the previous format", async () => {
@@ -46,6 +50,7 @@ describe("command enqueue", () => {
     expect(pollScript).not.toMatch(/redis\.call\(['"](?:GET|SET)['"],\s*ARGV\[/);
     expect(pollScript).not.toContain("ARGV[3] ..");
     expect(pollScript).toContain("command.createdAt) < tonumber(ARGV[4])");
+    expect(pollScript).toContain("command.connectionId ~= heartbeat.connectionId");
   });
 
   it("blocks recent Windows heartbeat atomically and records its boot baseline", () => {
@@ -58,6 +63,12 @@ describe("command enqueue", () => {
   it("atomically rejects a new physical press even when the caller uses a fresh idempotency key", () => {
     expect(enqueueCommandScript).toContain("SET', KEYS[7], command.id, 'EX', 600, 'NX'");
     expect(enqueueCommandScript).toContain("reason='power_press_active'");
+  });
+
+  it("expires queued commands when the device connection generation changed", () => {
+    expect(enqueueCommandScript).toContain("command.connectionId = deviceHeartbeat.connectionId");
+    expect(pollScript).toContain("not command.connectionId or command.connectionId ~= heartbeat.connectionId");
+    expect(pollScript).toContain("La conexion del dispositivo cambio");
   });
 
   it("records MQTT wake latency only when the signed hint times and command ID match", () => {

@@ -18,6 +18,7 @@ class MqttWakeClient {
   uint64_t lastConnectedAt() const { return lastConnectedAt_; }
   uint64_t lastWakeReceivedAt() const { return lastWakeReceivedAt_; }
   uint32_t reconnectDelayMs() const { return reconnectDelayMs_; }
+  uint32_t disconnectCount() const { return disconnectCount_; }
 
  private:
   static void eventHandler(void* context, esp_event_base_t base, int32_t eventId, void* eventData);
@@ -40,6 +41,7 @@ class MqttWakeClient {
   uint64_t lastWakeReceivedAt_ = 0;
   uint32_t nextReconnectAt_ = 0;
   uint32_t reconnectDelayMs_ = 1000;
+  volatile uint32_t disconnectCount_ = 0;
   uint8_t reconnectFailures_ = 0;
 };
 

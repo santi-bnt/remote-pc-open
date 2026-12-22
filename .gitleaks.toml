@@ -1,0 +1,18 @@
+title = "Remote PC public-source secret scan"
+
+[[allowlists]]
+description = "Static UUID idempotency fixtures in tests are not credentials."
+regexTarget = "line"
+regexes = [
+  '''idempotencyKey.*[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'''
+]
+paths = [
+  '''web/src/app/api/commands/route\.test\.ts''',
+  '''web/src/lib/schemas\.test\.ts'''
+]
+
+[[allowlists]]
+description = "The public environment template contains an explicit placeholder."
+regexTarget = "line"
+regexes = ['''^REMOTE_PC_DEVICE_SECRET=REPLACE_WITH_64_HEX_CHARACTERS$''']
+paths = ['''web/\.env\.example''']

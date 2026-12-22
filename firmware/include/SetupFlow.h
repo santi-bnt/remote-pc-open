@@ -19,6 +19,8 @@ LandingPage landingPage(bool configurationReady);
 bool loginAllowed(bool configurationReady);
 bool setupWindowOpen(bool configurationReady, bool physicallyAuthorized,
                      uint32_t now, uint32_t expiresAt);
+bool isAllowedLocalOrigin(const std::string& origin, const std::string& stationIp,
+                          const std::string& accessPointIp);
 bool validTargetIPv4(const std::string& value);
 bool validTargetMac(const std::string& value);
 bool validSetupInput(const std::string& ssid, const std::string& wifiPassword,
