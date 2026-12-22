@@ -122,6 +122,7 @@ export function Dashboard({ email, displayName, signOutAction }: Props) {
             <label className="duration-picker">Duracion de pulsacion<select aria-label="Duracion de pulsacion" value={customDuration ? "custom" : durationMs} onChange={(event) => { if (event.target.value === "custom") setCustomDuration(true); else { setCustomDuration(false); setDurationMs(Number(event.target.value)); } }}>{[500, 1000, 1500, 2000].map((value) => <option key={value} value={value}>{value} ms</option>)}<option value="custom">Personalizado</option></select>{customDuration && <input aria-label="Duracion personalizada en milisegundos" type="number" inputMode="numeric" min={500} max={3000} step={1} value={durationMs} onChange={(event) => setDurationMs(Number(event.target.value))} />}</label>
             <button className="button button-primary" disabled={!state?.deviceOnline || busy || !isOnline || state?.windowsOnline || state?.computerState === "Encendida confirmada"} onClick={() => submitCommand("power_press")}><PowerIcon /> Encendido fisico <span className="button-caption">SG90 · {durationMs} ms tras llegar a pulsacion</span></button>
             <button className="button button-secondary" disabled={!state?.deviceOnline || busy || !isOnline} onClick={() => submitCommand("wol")}><SignalIcon /> Wake-on-LAN <span className="button-caption">Alternativa · PC sin verificar</span></button>
+            <ChromeRemoteDesktopLink />
           </div>
           {error && <p className="inline-message" role="status">{error}</p>}
           <div className="card-footnote">Los comandos caducan rápidamente y requieren confirmación. No se repiten automáticamente.</div>
@@ -145,7 +146,6 @@ export function Dashboard({ email, displayName, signOutAction }: Props) {
           </article>
           <article className="glass-card shortcut-card">
             <div className="card-kicker">ACCESOS</div>
-            <a className="shortcut" href="https://remotedesktop.google.com/access" target="_blank" rel="noreferrer"><span className="shortcut-icon"><ScreenIcon /></span><span><strong>Chrome Remote Desktop</strong><small>Administrar Windows después del encendido</small></span><ArrowIcon /></a>
             <a className="shortcut" href="https://home.google.com/" target="_blank" rel="noreferrer"><span className="shortcut-icon"><HomeIcon /></span><span><strong>Google Home</strong><small>Acceso a la aplicación del enchufe</small></span><ArrowIcon /></a>
           </article>
         </div>
@@ -184,6 +184,7 @@ function ThemeIcon({ dark }: { dark: boolean }) { return dark ? <svg aria-hidden
 function LaptopIcon() { return <svg aria-hidden="true" viewBox="0 0 48 48" fill="none"><rect x="8" y="8" width="32" height="24" rx="3" stroke="currentColor" strokeWidth="2"/><path d="M4 37h40l-3 4H7l-3-4Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><path d="M18 37h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>; }
 function SignalIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M3 9a13 13 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 3a4.5 4.5 0 0 1 6 0M12 19h.01" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>; }
 function ScreenIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="13" rx="2" stroke="currentColor" strokeWidth="1.7"/><path d="M8 21h8m-4-4v4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>; }
+export function ChromeRemoteDesktopLink() { return <a className="button button-secondary" href="https://remotedesktop.google.com/access" target="_blank" rel="noopener noreferrer"><ScreenIcon /> <span>Open Chrome Remote Desktop</span><ArrowIcon /></a>; }
 function HomeIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg>; }
 function ArrowIcon() { return <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M6 14 14 6M6 6h8v8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>; }
 function ServoIcon() { return <svg aria-hidden="true" viewBox="0 0 48 48" fill="none"><path d="M16 13h16l5 5v19H11V18l5-5Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/><path d="M18 13V8h12v5M24 8V4m0 0-8 4m8-4 8 4M18 23h12m-6-5v10m-8 0h16" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/><circle cx="24" cy="30" r="4" stroke="currentColor" strokeWidth="1.7"/></svg>; }
