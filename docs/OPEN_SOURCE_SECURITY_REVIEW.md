@@ -37,11 +37,11 @@ Review date: 2026-12-21. The repository is still private. This report records a 
 - Internship Radar isolated Remote PC profile tests passed (3 tests); no user database was read or changed.
 - Full portfolio Playwright suite passed (24 tests), along with typecheck, lint and Next.js build. `npm audit` on the existing portfolio lockfile reported 7 high and 1 critical advisories; this unrelated lockfile was not changed.
 - PlatformIO native tests were attempted but could not start on this Windows host because `gcc` and `g++` are not installed. CI is configured to run them on Ubuntu; no local pass is claimed.
-- GitHub Actions run `#1` for commit `6467869` completed successfully; its Ubuntu firmware job passed the native tests and ESP32 compile, and the web and Windows agent jobs also passed.
+- GitHub Actions run `#3` for commit `4f30bea` completed successfully: firmware native tests and ESP32 compile, web typecheck/lint/unit/E2E/build, and Windows agent tests/build passed. GitHub emitted Node.js 20 deprecation warnings for the pinned `actions/*@v4/v5` workflow actions; they did not fail this run.
 - The Remote PC web dependency audit reported zero npm advisories at review time. Provider-account settings and usage were not inspected.
 
 ## Licensing and release decision
 
 Original Remote PC source/documentation has an MIT license. The CA bundle and upstream script remain attributed separately; web dependencies include multiple upstream licenses, including MPL, CC-BY and an Apache/LGPL dual license. See `THIRD_PARTY_NOTICES.md`. No CAD or third-party images are included. Review the platform-specific binary dependency notices before distributing binaries.
 
-This source tree is prepared for a private audit and backup, not yet recommended for public release. Resolve the native test environment and finish independent review of the complete release diff and provider-specific deployment steps before changing repository visibility. Public visibility requires the owner's separate explicit approval.
+Source-only publication decision: GO for the reviewed source snapshot after the owner chooses to change visibility. This is not approval to operate the hardware unattended: Windows power state can remain unknown, and a physical button press can suspend or change an already-running computer. Hardware-specific mounting, S0/S4/S5, power-loss recovery, mobile-data and optional Windows-service checks remain unverified. Provider-specific credentials, quotas, spending controls and production deployments were not inspected. The repository remains private; changing visibility requires the owner's separate action.
