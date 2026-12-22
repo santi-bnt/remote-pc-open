@@ -57,10 +57,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-      - name: Install isolated Redis server and CLI
-        run: sudo apt-get update && sudo apt-get install --yes redis-server redis-tools
+      - name: Build pinned Redis 7.4.2 source
+        run: |
+          curl -fsSL https://github.com/redis/redis/archive/refs/tags/7.4.2.tar.gz -o redis-7.4.2.tar.gz
+          echo '199ebc73ff858ae3ac122ebea7e483d5da0c1ee2f1de73b6404d4780036e9474  redis-7.4.2.tar.gz' | sha256sum --check
+          tar -xzf redis-7.4.2.tar.gz
+          make -s -C redis-7.4.2 -j2 BUILD_TLS=no
       - name: Exercise production Lua scripts against temporary Redis
         run: python3 scripts/test-redis-lua.py
+        env:
+          REDIS_SERVER: ${{ github.workspace }}/redis-7.4.2/src/redis-server
+          REDIS_CLI: ${{ github.workspace }}/redis-7.4.2/src/redis-cli
 
   secret-scan:
     runs-on: ubuntu-latest
