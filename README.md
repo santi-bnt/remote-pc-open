@@ -1,4 +1,4 @@
-# Remote PC
+﻿# Remote PC
 
 Remote PC is a self-hostable, personal IoT system for requesting a short press of a computer's physical power button from a phone. A Wi-Fi ESP32 provides local control and a removable servo actuator. An optional web service relays authenticated commands over MQTT/TLS and HTTPS without opening inbound ports on the home router.
 
