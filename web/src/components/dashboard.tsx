@@ -65,7 +65,7 @@ export function Dashboard({ email, displayName, signOutAction }: Props) {
   const submitCommand = useCallback(async (action: "power_press" | "wol") => {
     if (action === "power_press" && (!Number.isInteger(durationMs) || durationMs < 500 || durationMs > 3000)) { setError("La duracion debe estar entre 500 y 3000 ms."); return; }
     if (!window.confirm(action === "power_press"
-      ? `Confirm physical press for ${durationMs} ms?`
+      ? ((!state || state.computerState === "Desconocido" || state.computerState === "Sin respuesta") ? `Estado de Windows: ${state?.computerState ?? "Desconocido"}. La ausencia de heartbeat no confirma que esté apagada. Si ya está encendida, pulsar puede suspenderla o cambiar su estado. Se permite una pulsación cada 10 minutos. ¿Continuar con ${durationMs} ms?` : `Confirmar pulsación física de ${durationMs} ms. Se permite una cada 10 minutos.`)
       : "¿Enviar ahora una solicitud Wake-on-LAN? El envío no confirma que Windows despierte.")) return;
     if (!csrf) { setError("La protección de sesión todavía se está preparando."); return; }
     if (!retryKey.current) retryKey.current = crypto.randomUUID();
@@ -84,7 +84,7 @@ export function Dashboard({ email, displayName, signOutAction }: Props) {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo enviar el comando.");
     } finally { setBusy(false); }
-  }, [csrf, durationMs]);
+  }, [csrf, durationMs, state]);
 
   const cancelCommand = async (command: RemoteCommand) => {
     if (!csrf) return;
@@ -177,7 +177,7 @@ function formatTimestamp(value: number) { return new Date(value).toLocaleString(
 function formatDuration(value: number) { return value < 1000 ? `${value} ms` : `${(value / 1000).toFixed(1)} s`; }
 function duration(value: number) { const hours = Math.floor(value / 3600); const minutes = Math.floor(value % 3600 / 60); return hours ? `${hours} h ${minutes} min` : `${minutes} min`; }
 function actionName(action: RemoteCommand["action"]) { return action === "power_press" ? "Encendido físico" : "Wake-on-LAN"; }
-function commandError(error?: string) { return ({ device_offline: "La ESP32 no está conectada; no se encoló el comando.", computer_online: "Windows reportó actividad reciente; la pulsación se bloqueó.", rate_limited: "Se alcanzó el límite de solicitudes. Espera un minuto.", unauthorized: "La sesión expiró.", idempotency_uncertain: "Una solicitud anterior quedó en estado incierto y no se repitió. Revisa el historial antes de confirmar una nueva acción.", service_unavailable: "No se pudo confirmar la respuesta del servicio; la orden podría haberse guardado. Revisa el historial antes de volver a intentarlo." } as Record<string, string>)[error ?? ""] ?? "No se aceptó el comando."; }
+function commandError(error?: string) { return ({ device_offline: "La ESP32 no está conectada; no se encoló el comando.", power_press_active: "Hay una solicitud física reciente o incierta. El servidor bloquea nuevas pulsaciones durante un máximo de 10 minutos.", computer_online: "Windows reportó actividad reciente; la pulsación se bloqueó.", rate_limited: "Se alcanzó el límite de solicitudes. Espera un minuto.", unauthorized: "La sesión expiró.", idempotency_uncertain: "Una solicitud anterior quedó en estado incierto y no se repitió. Revisa el historial antes de confirmar una nueva acción.", service_unavailable: "No se pudo confirmar la respuesta del servicio; la orden podría haberse guardado. Revisa el historial antes de volver a intentarlo." } as Record<string, string>)[error ?? ""] ?? "No se aceptó el comando."; }
 
 function PowerIcon() { return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 3v9m-6.36-5.36a9 9 0 1 0 12.72 0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>; }
 function ThemeIcon({ dark }: { dark: boolean }) { return dark ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.7"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg> : <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M20.2 15.4A8.6 8.6 0 0 1 8.6 3.8 8.8 8.8 0 1 0 20.2 15.4Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg>; }

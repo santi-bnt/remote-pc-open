@@ -103,4 +103,20 @@ describe("POST /api/commands infrastructure failures", () => {
     expect(await response.json()).toMatchObject({ duplicate: true, wakeTransport: "https_polling" });
     expect(deps.publishMqttWake).not.toHaveBeenCalled();
   });
+
+  it("returns a sanitized conflict when a physical press cooldown is active", async () => {
+    deps.requireAllowedUser.mockResolvedValue({ email: "owner@example.invalid", name: "Owner" });
+    deps.verifyCsrf.mockReturnValue(true);
+    deps.isDeviceOnline.mockResolvedValue(true);
+    deps.deviceConfig.mockReturnValue({ id: "remote-pc-device", secret: "unused" });
+    deps.createCommand.mockResolvedValue({ ok: false, reason: "power_press_active" });
+    const request = new NextRequest("https://remote-pc.example.invalid/api/commands", {
+      method: "POST", headers: { "content-type": "application/json", origin: "https://remote-pc.example.invalid" },
+      body: JSON.stringify({ action: "power_press", idempotencyKey: "123e4567-e89b-42d3-a456-426614174000", durationMs: 1500 }),
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "power_press_active" });
+    expect(deps.publishMqttWake).not.toHaveBeenCalled();
+  });
 });

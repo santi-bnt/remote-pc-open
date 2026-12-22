@@ -15,7 +15,7 @@ describe("command enqueue", () => {
 
     expect(result.ok).toBe(true);
     const [script, keys, args] = evalMock.mock.calls[0] as [string, string[], string[]];
-    expect(keys).toHaveLength(6);
+    expect(keys).toHaveLength(7);
     expect(args).toHaveLength(3);
     expect(JSON.parse(args[0])).toMatchObject({ deviceId: "remote-pc-device", action: "power_press", status: "Pending" });
     expect(script).toContain("pcall(cjson.decode, previous)");
@@ -23,6 +23,7 @@ describe("command enqueue", () => {
     expect(script).not.toContain("ARGV[3] .. previous");
     expect(enqueueCommandScript).toBe(script);
     expect(keys[5]).toBe("rpc:windows:heartbeat");
+    expect(keys[6]).toBe("rpc:power:press-cooldown");
   });
 
   it("returns a safe uncertain result for idempotency records from the previous format", async () => {
@@ -52,6 +53,11 @@ describe("command enqueue", () => {
     expect(enqueueCommandScript).toContain("command.baselineBootId = windows.bootId");
     expect(windowsHeartbeatScript).toContain("incoming.authTimestamp");
     expect(windowsHeartbeatScript).toContain("bootStartedAt");
+  });
+
+  it("atomically rejects a new physical press even when the caller uses a fresh idempotency key", () => {
+    expect(enqueueCommandScript).toContain("SET', KEYS[7], command.id, 'EX', 600, 'NX'");
+    expect(enqueueCommandScript).toContain("reason='power_press_active'");
   });
 
   it("records MQTT wake latency only when the signed hint times and command ID match", () => {

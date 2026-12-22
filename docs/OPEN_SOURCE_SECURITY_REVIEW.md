@@ -24,6 +24,7 @@ Review date: 2026-12-21. The repository is still private. This report records a 
 - Device heartbeat/commands use HTTPS and HMAC with timestamp/nonce checks; replay records and command states use Redis. MQTT/TLS is an unretained notification, not the execution authority.
 - Firmware host allowlisting and TLS CA validation are present; no `setInsecure()` is used. Local setup has CSRF protection and explicitly-created first-admin password flow.
 - Servo movement has configured bounds, a maximum action duration and automatic return. Startup and Wi-Fi recovery do not command movement. This does not prove safe mechanics or power delivery.
+- Review found that a new idempotency key could previously bypass duplicate protection while a physical press was still pending or awaiting boot confirmation. The enqueue Lua now applies an atomic ten-minute `SET NX` cooldown independent of that key, and the browser warns when Windows is unknown. This limits repeat commands; it does not prove that the computer is off or make a power-button press safe on an already-on system.
 - ESP32 NVS is not encrypted by this project; physical access to the board may expose stored configuration. Each operator must provision their own independent credentials and restrict physical access.
 - The Windows agent source is telemetry-only and validates HTTPS/HMAC. It is optional, may be blocked by Windows Application Control, and has not been installed or verified against any production endpoint.
 - Absent Windows heartbeat remains unknown, not proof of shutdown. S0/S4/S5, mechanical mounting, power-loss, and real mobile-data tests remain outstanding.
@@ -31,7 +32,7 @@ Review date: 2026-12-21. The repository is still private. This report records a 
 ## Verification performed
 
 - ESP32 PlatformIO build passed using `python -m platformio run -e esp32dev`. No upload occurred.
-- Web `npm ci`, typecheck, lint, 34 unit tests, one Playwright E2E test and production build passed.
+- Web `npm ci`, typecheck, lint, 36 unit tests, one Playwright E2E test and production build passed after the cooldown change.
 - Windows agent source build, `--self-test`, DPAPI conversion and installer ACL PowerShell tests passed. This did not install or start the service.
 - Internship Radar isolated Remote PC profile tests passed (3 tests); no user database was read or changed.
 - Full portfolio Playwright suite passed (24 tests), along with typecheck, lint and Next.js build. `npm audit` on the existing portfolio lockfile reported 7 high and 1 critical advisories; this unrelated lockfile was not changed.

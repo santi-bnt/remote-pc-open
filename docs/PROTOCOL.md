@@ -27,6 +27,8 @@ Supported physical action: `power_press` with duration 500–3000 ms (default 15
 
 The remote physical press is rejected if a recent Windows heartbeat reports the PC online. A completed press waits for a heartbeat with a new boot ID to confirm startup. No heartbeat does not confirm shutdown.
 
+Redis also applies an atomic ten-minute cooldown to physical-press command creation. It is independent of the client idempotency key, so a new key cannot create another press during the cooldown. When Windows is `Unknown` or `Sin respuesta`, the browser confirmation warns that the PC may already be on and the press can change its power state. A missing heartbeat remains unknown, not proof of shutdown.
+
 ## MQTT wake hint
 
 - Transport: MQTT 3.1.1 over TLS, port 8883.

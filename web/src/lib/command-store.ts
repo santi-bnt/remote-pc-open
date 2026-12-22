@@ -28,6 +28,11 @@ if command.action == 'power_press' then
     end
     command.baselineBootId = windows.bootId
   else command.baselineBootId = cjson.null end
+  -- A fresh idempotency key must not bypass the physical-actuation cooldown.
+  -- Ten minutes covers the six-minute command TTL plus the 180-second boot wait.
+  if redis.call('SET', KEYS[7], command.id, 'EX', 600, 'NX') == false then
+    return cjson.encode({ok=false, reason='power_press_active'})
+  end
 end
 local encoded = cjson.encode(command)
 redis.call('SET', KEYS[1], encoded, 'EX', 600)
@@ -69,6 +74,7 @@ export async function createCommand(email: string, deviceId: string, action: Com
     "rpc:commands:pending",
     "rpc:events",
     "rpc:windows:heartbeat",
+    "rpc:power:press-cooldown",
   ], [JSON.stringify(command), commandTtl, now]);
   const parsed = parseRedisJson<{ ok: boolean; reason?: string; command?: RemoteCommand; duplicate?: boolean }>(result);
   if (!parsed.ok) return { ok: false as const, reason: parsed.reason };

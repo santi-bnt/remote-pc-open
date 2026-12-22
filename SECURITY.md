@@ -14,6 +14,7 @@ Do not publish an exploitable vulnerability with credentials, broker details, de
 - ESP32 stores local credentials in NVS. NVS encryption is not enabled by this project; physical access can expose device configuration.
 - The Windows agent is telemetry-only. Its service is optional, not installed automatically, and may be blocked by Smart App Control/Application Control. Never disable or bypass Windows protections.
 - Servo output is bounded, returns to rest, and must not move at boot or reconnection. Software cannot prove a mount is mechanically safe.
+- Physical presses have a Redis-atomic ten-minute cooldown independent of client idempotency keys. If Windows is unknown, the browser warns that it may already be on; a press can change the state of an already-running computer.
 
 ## Deployment responsibilities
 

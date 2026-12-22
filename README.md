@@ -81,6 +81,7 @@ powershell -NoProfile -File windows-agent/test-install-acl.ps1
 - There is no public broker, port forwarding, UPnP, arbitrary Windows command execution, forced shutdown or offline replay of physical actions.
 - No key, token, email, private host, IP/MAC, hardware serial or NVS contents are supplied. Use placeholders and configure your own installation.
 - Absence of a Windows heartbeat is `Unknown`/not responding, not a confirmed shutdown.
+- When Windows state is unknown, the physical-press confirmation warns that the computer may already be on. Redis atomically allows at most one physical press request every ten minutes, including attempts with a new idempotency key.
 - A successful MQTT publish means only that a wake hint was sent. It does not prove that the computer started.
 - The servo has no validated universal bracket. Mechanical fit, release and safe stroke must be assessed for each computer.
 - Service quotas, pricing and provider policies can change. Free does not mean unlimited, guaranteed or suitable for every deployment.

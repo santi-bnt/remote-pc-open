@@ -38,6 +38,9 @@ export async function POST(request: NextRequest) {
     if (!created.ok && created.reason === "computer_online") {
       return NextResponse.json({ error: "computer_online" }, { status: 409, headers: { "Cache-Control": "no-store" } });
     }
+    if (!created.ok && created.reason === "power_press_active") {
+      return NextResponse.json({ error: "power_press_active" }, { status: 409, headers: { "Cache-Control": "no-store" } });
+    }
     if (!created.ok || !created.command) {
       logServerFailure({ route: "/api/commands", phase, requestId, reason: "unexpected_command_store_result", error: new Error("Command store returned no command") });
       return NextResponse.json({ error: "service_unavailable", requestId }, { status: 503, headers: { "Cache-Control": "no-store", "X-Request-Id": requestId } });
